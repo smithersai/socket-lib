@@ -16,7 +16,7 @@ If you're an agent wiring up a browser/extension consumer, the short version:
 
 | Subpath                                  | Browser                   | Notes                                                                                                                                                                                                                          |
 | ---------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `./logger`                               | ✅ via `./logger/browser` | Bundler `browser` condition resolves automatically. Singleton + `success`/`fail`/`warn`/`error`/`info`/`log` surface backed by `console.*`. No Node deps.                                                                      |
+| `./logger`                               | ✅ via `./logger/browser` | The `Logger` class provides the `success`/`fail`/`warn`/`error`/`info`/`log` surface backed by `console.*`. No Node deps.                                                                      |
 | `./logger/browser`                       | ✅ explicit               | Use this if your bundler doesn't honor conditions.                                                                                                                                                                             |
 | `./http-request/browser`                 | ✅ explicit               | `fetch()`-based `httpJson` / `httpText` / `httpRequest`. Full Node-parity options (`signal`, `timeout`, `followRedirects`, `maxResponseSize`, `hooks.onRequest`/`hooks.onResponse`, `retries`, `retryDelay`, `throwOnError`).  |
 | `./http-request` (parent)                | ⚠️ via bundler only       | Resolves to `./http-request/browser` when the `browser` condition fires. Direct `require()` falls through to the Node entry which imports `node:http`.                                                                         |
@@ -91,13 +91,13 @@ These honor `package.json#exports[".browser"]` automatically when their target i
 
 ```ts
 // In your extension's src/background.mts
-import { getDefaultLogger } from '@socketsecurity/lib/logger'
+import { getDefaultLogger } from '@socketsecurity/lib/logger/default'
 
 const logger = getDefaultLogger()
 logger.success('hello from the SW')
 ```
 
-Your bundler picks the browser shim `dist/logger/browser.js` instead of the Node `dist/logger/default.js`.
+`getDefaultLogger()` returns the shared logger. To select the browser class explicitly, use the direct import below.
 
 For rolldown specifically:
 
@@ -132,8 +132,11 @@ esbuild --platform=browser src/index.ts
 When the bundler ignores conditions OR you want to be explicit:
 
 ```ts
-import { getDefaultLogger } from '@socketsecurity/lib/logger/browser'
+import { Logger } from '@socketsecurity/lib/logger/browser'
 import { httpJson } from '@socketsecurity/lib/http-request/browser'
+
+const logger = new Logger()
+logger.success('hello from the SW')
 ```
 
 This works in every bundler regardless of conditional support.

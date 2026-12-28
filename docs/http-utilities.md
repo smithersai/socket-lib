@@ -13,11 +13,8 @@ Make HTTP/HTTPS requests, download files, and interact with APIs using Node.js n
 ## Quick Start
 
 ```typescript
-import {
-  httpJson,
-  httpText,
-  httpDownload,
-} from '@socketsecurity/lib/http-request'
+import { httpJson, httpText } from '@socketsecurity/lib/http-request'
+import { httpDownload } from '@socketsecurity/lib/http-request/download'
 
 // Fetch JSON from an API
 const data = await httpJson('https://api.example.com/users')
@@ -226,8 +223,8 @@ console.log(response.headers['location']) // Redirect target
 **Example:**
 
 ```typescript
-import { httpDownload } from '@socketsecurity/lib/http-request'
-import { getDefaultLogger } from '@socketsecurity/lib/logger'
+import { httpDownload } from '@socketsecurity/lib/http-request/download'
+import { getDefaultLogger } from '@socketsecurity/lib/logger/default'
 
 // Simple download
 const result = await httpDownload(
@@ -369,6 +366,8 @@ await httpJson('https://api.example.com/data', {
 Initial delay in milliseconds before first retry. Subsequent retries use exponential backoff.
 
 ```typescript
+import { httpDownload } from '@socketsecurity/lib/http-request/download'
+
 await httpDownload('https://example.com/file.zip', '/tmp/file.zip', {
   retries: 3,
   retryDelay: 2000, // 2s, then 4s, then 8s
@@ -382,6 +381,9 @@ await httpDownload('https://example.com/file.zip', '/tmp/file.zip', {
 Whether to automatically follow HTTP redirects (3xx status codes).
 
 ```typescript
+import { httpRequest } from '@socketsecurity/lib/http-request'
+import { httpDownload } from '@socketsecurity/lib/http-request/download'
+
 // Follow redirects (default)
 await httpDownload(
   'https://github.com/org/repo/releases/download/v1.0.0/file.zip',
@@ -417,6 +419,8 @@ await httpJson('https://api.example.com/many-redirects', {
 Callback function for tracking download progress.
 
 ```typescript
+import { httpDownload } from '@socketsecurity/lib/http-request/download'
+
 await httpDownload('https://example.com/large-file.zip', '/tmp/file.zip', {
   onProgress: (downloaded, total) => {
     const percent = ((downloaded / total) * 100).toFixed(1)
@@ -432,7 +436,8 @@ await httpDownload('https://example.com/large-file.zip', '/tmp/file.zip', {
 Logger instance for automatic progress logging.
 
 ```typescript
-import { getDefaultLogger } from '@socketsecurity/lib/logger'
+import { httpDownload } from '@socketsecurity/lib/http-request/download'
+import { getDefaultLogger } from '@socketsecurity/lib/logger/default'
 
 await httpDownload('https://example.com/file.zip', '/tmp/file.zip', {
   logger: getDefaultLogger(),
@@ -447,6 +452,9 @@ await httpDownload('https://example.com/file.zip', '/tmp/file.zip', {
 Progress reporting interval as a percentage (0-100).
 
 ```typescript
+import { httpDownload } from '@socketsecurity/lib/http-request/download'
+import { getDefaultLogger } from '@socketsecurity/lib/logger/default'
+
 await httpDownload('https://example.com/file.zip', '/tmp/file.zip', {
   logger: getDefaultLogger(),
   progressInterval: 25, // Log at 25%, 50%, 75%, 100%
@@ -485,8 +493,8 @@ console.log(`Latest release: ${release.tag_name}`)
 ### Downloading with Retry Logic
 
 ```typescript
-import { httpDownload } from '@socketsecurity/lib/http-request'
-import { getDefaultLogger } from '@socketsecurity/lib/logger'
+import { httpDownload } from '@socketsecurity/lib/http-request/download'
+import { getDefaultLogger } from '@socketsecurity/lib/logger/default'
 
 const logger = getDefaultLogger()
 
@@ -540,7 +548,7 @@ const data = response.json()
 ### Streaming Large File Downloads
 
 ```typescript
-import { httpDownload } from '@socketsecurity/lib/http-request'
+import { httpDownload } from '@socketsecurity/lib/http-request/download'
 import { Spinner } from '@socketsecurity/lib/spinner/spinner'
 
 const spinner = Spinner({ text: 'Downloading large file...' })

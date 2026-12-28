@@ -49,42 +49,42 @@ await processLock.withLock('/tmp/my-operation.lock', async () => {
 
 ```typescript
 import { spawn } from '@socketsecurity/lib/process/spawn/child'
+import { isSpawnError } from '@socketsecurity/lib/process/spawn/errors'
 
 // Basic usage
-const result = await spawn('git', ['status'])
-console.log(result.stdout)
+const version = await spawn(process.execPath, ['--version'])
+console.log(version.stdout)
 
 // With options
-const result = await spawn('npm', ['install'], {
-  cwd: '/path/to/project',
+const mode = await spawn(process.execPath, ['-p', 'process.env.NODE_ENV'], {
   env: { NODE_ENV: 'production' },
   stdio: 'pipe',
 })
+console.log(mode.stdout) // 'production'
 
-// Access stdin for interactive processes
-const result = spawn('cat', [])
-result.stdin?.write('Hello\n')
-result.stdin?.end()
-const { stdout } = await result
+// Write to the child before awaiting its result
+const child = spawn(process.execPath, ['-e', 'process.stdin.pipe(process.stdout)'])
+child.stdin?.write('Hello\n')
+child.stdin?.end()
+const { stdout } = await child
 console.log(stdout) // 'Hello'
 
 // Handle errors with exit codes
 try {
-  await spawn('exit', ['1'])
+  await spawn(process.execPath, ['-e', 'process.exit(1)'])
 } catch (error) {
-  if (isSpawnError(error)) {
-    console.error(`Failed with code ${error.code}`)
-    console.error(error.stderr)
-  }
+  if (!isSpawnError(error)) throw error
+  console.error(`Failed with code ${error.code}`)
+  console.error(error.stderr)
 }
 
-// Run with timeout
+// Run with a timeout
 try {
-  await spawn('sleep', ['10'], {
-    timeout: 5000, // Kill after 5 seconds
+  await spawn(process.execPath, ['-e', 'setTimeout(() => {}, 10000)'], {
+    timeout: 5000,
   })
 } catch (error) {
-  console.error('Command timed out')
+  console.error('Command failed or timed out', error)
 }
 ```
 
@@ -109,32 +109,32 @@ try {
 import { spawnSync } from '@socketsecurity/lib/process/spawn/child'
 
 // Basic synchronous spawn
-const result = spawnSync('git', ['status'])
-console.log(result.stdout)
-console.log(result.status) // exit code
+const version = spawnSync(process.execPath, ['--version'])
+console.log(version.stdout)
+console.log(version.status) // exit code
 
 // With options
-const result = spawnSync('npm', ['install'], {
-  cwd: '/path/to/project',
+const directory = spawnSync(process.execPath, ['-p', 'process.cwd()'], {
+  cwd: '.',
   stdioString: true,
 })
 
-if (result.status !== 0) {
-  console.error(result.stderr)
+if (directory.status !== 0) {
+  console.error(directory.stderr)
 }
 
 // Get raw buffer output
-const result = spawnSync('cat', ['binary-file'], {
+const binary = spawnSync(process.execPath, ['--version'], {
   stdioString: false,
 })
-console.log(result.stdout) // Buffer
+console.log(binary.stdout) // Buffer
 ```
 
 **Common Pitfalls:**
 
 - Blocks the event loop - don't use for long-running commands
 - No spinner animation during execution
-- Timeout not supported (use `spawn()` with timeout instead)
+- Use `timeout` to limit how long the synchronous call can block
 
 ### Spawn Options
 
@@ -224,17 +224,19 @@ await spawn('long-running-command', [], {
 Convert stdio output to strings (default: true).
 
 ```typescript
+import { spawn } from '@socketsecurity/lib/process/spawn/child'
+
 // Get strings (default)
-const result = await spawn('cat', ['file.txt'], {
+const text = await spawn('cat', ['file.txt'], {
   stdioString: true,
 })
-console.log(result.stdout) // string
+console.log(text.stdout) // string
 
 // Get buffers
-const result = await spawn('cat', ['binary-file'], {
+const binary = await spawn('cat', ['binary-file'], {
   stdioString: false,
 })
-console.log(result.stdout) // Buffer
+console.log(binary.stdout) // Buffer
 ```
 
 #### stripAnsi
@@ -508,11 +510,13 @@ async function atomicBuild() {
 ```typescript
 import { spawn } from '@socketsecurity/lib/process/spawn/child'
 
+const repoPath = process.cwd()
+
 // Get current branch
-const result = await spawn('git', ['branch', '--show-current'], {
+const branchResult = await spawn('git', ['branch', '--show-current'], {
   cwd: repoPath,
 })
-const branch = result.stdout.trim()
+const branch = branchResult.stdout.trim()
 console.log(`Current branch: ${branch}`)
 
 // Check for uncommitted changes
@@ -526,10 +530,10 @@ try {
 }
 
 // Get last commit
-const result = await spawn('git', ['log', '-1', '--format=%H %s'], {
+const commit = await spawn('git', ['log', '-1', '--format=%H %s'], {
   cwd: repoPath,
 })
-console.log(`Last commit: ${result.stdout}`)
+console.log(`Last commit: ${commit.stdout}`)
 ```
 
 ### Parallel Execution with Error Handling

@@ -152,7 +152,7 @@ await spawn('command', [], { signal })
 
 ```typescript
 import { getNodeMajorVersion } from '@socketsecurity/lib/constants/node'
-import { getDefaultLogger } from '@socketsecurity/lib/logger'
+import { getDefaultLogger } from '@socketsecurity/lib/logger/default'
 
 function checkNodeVersion() {
   const logger = getDefaultLogger()
@@ -175,7 +175,8 @@ checkNodeVersion()
 ### npm Package Downloader
 
 ```typescript
-import { httpJson, httpDownload } from '@socketsecurity/lib/http-request'
+import { httpJson } from '@socketsecurity/lib/http-request'
+import { httpDownload } from '@socketsecurity/lib/http-request/download'
 import { Spinner } from '@socketsecurity/lib/spinner/spinner'
 
 const NPM_REGISTRY = 'https://registry.npmjs.org'
@@ -321,7 +322,7 @@ console.log(registry.searchUrl('testing framework'))
 
 ```typescript
 import { getAbortSignal } from '@socketsecurity/lib/process/abort'
-import { httpDownload } from '@socketsecurity/lib/http-request'
+import { httpDownload } from '@socketsecurity/lib/http-request/download'
 import { spawn } from '@socketsecurity/lib/process/spawn/child'
 
 const signal = getAbortSignal()

@@ -33,11 +33,11 @@ yarn add @socketsecurity/lib
 
 ## Your First Example
 
-Let's create a simple script that uses a few core features:
+Run this example from a project with a named `package.json`.
 
 ```typescript
 import { Spinner } from '@socketsecurity/lib/spinner/spinner'
-import { getDefaultLogger } from '@socketsecurity/lib/logger'
+import { getDefaultLogger } from '@socketsecurity/lib/logger/default'
 import { readJson } from '@socketsecurity/lib/fs/read-json'
 
 // Create a logger instance
@@ -53,14 +53,18 @@ const pkg = await readJson('./package.json')
 // Stop the spinner and show success
 spinner.successAndStop('Loaded successfully')
 
-// Log the package name
-logger.success(`Package name: ${pkg.name}`)
+// A JSON file can contain any JSON value.
+if (pkg && typeof pkg === 'object' && 'name' in pkg && typeof pkg.name === 'string') {
+  logger.success(`Package name: ${pkg.name}`)
+} else {
+  logger.warn('No package name found')
+}
 ```
 
-Save this as `example.ts` and run it:
+Save the script as `example.mjs` and run it with Node.js.
 
 ```bash
-npx tsx example.ts
+node example.mjs
 ```
 
 You should see an animated spinner followed by success messages.
@@ -105,14 +109,15 @@ await safeDelete('./temp-dir')
 import { spawn } from '@socketsecurity/lib/process/spawn/child'
 
 // Run a command and get the output
-const result = await spawn('git', ['status'])
-console.log(result.stdout)
+const version = await spawn(process.execPath, ['--version'])
+console.log(version.stdout)
 
 // Run with options
-const result = await spawn('npm', ['install'], {
-  cwd: '/path/to/project',
+const directory = await spawn(process.execPath, ['-p', 'process.cwd()'], {
+  cwd: '.',
   stdio: 'pipe',
 })
+console.log(directory.stdout)
 ```
 
 ### Environment Detection
@@ -133,7 +138,8 @@ if (getNodeEnv() === 'production') {
 ### HTTP Requests
 
 ```typescript
-import { httpJson, httpDownload } from '@socketsecurity/lib/http-request'
+import { httpJson } from '@socketsecurity/lib/http-request'
+import { httpDownload } from '@socketsecurity/lib/http-request/download'
 
 // Fetch JSON from an API
 const data = await httpJson('https://api.example.com/data')
@@ -149,7 +155,7 @@ await httpDownload('https://example.com/file.zip', '/tmp/file.zip', {
 ### Logging with Symbols
 
 ```typescript
-import { getDefaultLogger } from '@socketsecurity/lib/logger'
+import { getDefaultLogger } from '@socketsecurity/lib/logger/default'
 
 const logger = getDefaultLogger()
 

@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   detectLocalExecutableType,
   isJsFilePath,
+  packageJsonPathCacheSet,
 } from '../../../src/dlx/detect'
 import { safeDelete } from '../../../src/fs/safe'
 import { safeDeleteSync } from '@socketsecurity/lib-stable/fs/safe'
@@ -147,9 +148,7 @@ describe.sequential('dlx/detect — cache + stale paths', () => {
   })
 
   describe('packageJsonPathCacheSet', () => {
-    it('refreshes a cached entry when the key already exists', async () => {
-      const { packageJsonPathCacheSet } =
-        await import('../../../src/dlx/detect')
+    it('refreshes a cached entry when the key already exists', () => {
       // Set, then re-set the same key — exercises the delete-when-present branch.
       packageJsonPathCacheSet('/some/key', '/path/v1')
       packageJsonPathCacheSet('/some/key', '/path/v2')
@@ -158,14 +157,29 @@ describe.sequential('dlx/detect — cache + stale paths', () => {
       ).not.toThrow()
     })
 
-    it('handles many distinct keys without throwing (LRU eviction path)', async () => {
-      const { packageJsonPathCacheSet } =
-        await import('../../../src/dlx/detect')
-      // Push enough entries to exceed the cache cap and force eviction.
-      for (let i = 0; i < 200; i++) {
-        packageJsonPathCacheSet(`/key-${i}`, `/path-${i}`)
+    it('evicts the least recently used directory when the cache overflows', () => {
+      const recent = path.join(testDir, 'recent', 'tool')
+      const oldest = path.join(testDir, 'oldest', 'tool')
+      writeFileSync(
+        path.join(testDir, 'package.json'),
+        JSON.stringify({ bin: './tool' }),
+      )
+      for (const tool of [recent, oldest]) {
+        const dir = path.dirname(tool)
+        mkdirSync(dir)
+        expect(detectLocalExecutableType(tool).method).toBe('package-json')
+        // Only a fresh search will see the closer manifest without a bin.
+        writeFileSync(path.join(dir, 'package.json'), '{}')
       }
-      expect(true).toBe(true)
+
+      for (let i = 2; i < 200; i++) {
+        packageJsonPathCacheSet(path.join(testDir, `key-${i}`), undefined)
+      }
+      expect(detectLocalExecutableType(recent).method).toBe('package-json')
+      packageJsonPathCacheSet(path.join(testDir, 'overflow'), undefined)
+
+      expect(detectLocalExecutableType(recent).method).toBe('package-json')
+      expect(detectLocalExecutableType(oldest).method).toBe('file-extension')
     })
   })
 })

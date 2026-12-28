@@ -28,6 +28,17 @@ describe('promises', () => {
       expect(options.retries.retries).toBe(2)
     })
 
+    it('preserves the retry delay settings for each item', () => {
+      const retries = {
+        retries: 5,
+        baseDelayMs: 100,
+        maxDelayMs: 5_000,
+        backoffFactor: 3,
+      }
+      const options = normalizeIterationOptions({ retries })
+      expect(options.retries).toMatchObject(retries)
+    })
+
     it('should default concurrency to 1', () => {
       const options = normalizeIterationOptions()
       expect(options.concurrency).toBe(1)
